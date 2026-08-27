@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tip Split — Bill &amp; Tip Calculator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #263449;
+    --accent: #22d3ee;
+    --accent2: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --good: #34d399;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #1e3a5f 0%, transparent 55%),
+                radial-gradient(1000px 500px at 90% 110%, #312e81 0%, transparent 55%),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 460px; }
+  h1 {
+    font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin-bottom: 4px;
+  }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 22px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+  }
+  .card h2 {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin-bottom: 14px; font-weight: 700;
+  }
+
+  /* Bill input */
+  .bill-row { display: flex; align-items: center; gap: 12px; }
+  .currency { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+  .bill-input {
+    flex: 1; font-size: 2rem; font-weight: 800; padding: 10px 14px;
+    background: var(--card2); border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 12px; color: var(--text); outline: none; min-width: 0;
+  }
+  .bill-input:focus { border-color: var(--accent); }
+  .bill-input.error { border-color: #f87171; }
+
+  /* Tip presets */
+  .tips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+  .tip-btn {
+    background: var(--card2); border: 2px solid rgba(255,255,255,0.06);
+    color: var(--text); border-radius: 10px; padding: 10px 0;
+    font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all .15s ease;
+  }
+  .tip-btn:hover { border-color: var(--accent); }
+  .tip-btn.active { background: var(--accent); border-color: var(--accent); color: #052e36; }
+  .custom-row { display: flex; align-items: center; gap: 10px; }
+  .custom-row label { color: var(--muted); font-size: 0.9rem; }
+  .custom-input {
+    width: 90px; font-size: 1.1rem; font-weight: 700; padding: 8px 10px;
+    background: var(--card2); border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 10px; color: var(--text); outline: none; text-align: center;
+  }
+  .custom-input:focus { border-color: var(--accent2); }
+
+  /* People stepper */
+  .people-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .stepper { display: flex; align-items: center; gap: 12px; }
+  .step-btn {
+    width: 44px; height: 44px; border-radius: 12px; border: none; cursor: pointer;
+    background: var(--card2); color: var(--text); font-size: 1.5rem; font-weight: 700;
+    transition: background .15s ease;
+  }
+  .step-btn:hover { background: #334155; }
+  .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .people-val { font-size: 1.6rem; font-weight: 800; width: 40px; text-align: center; }
+
+  /* Results */
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat {
+    background: var(--card2); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stat.highlight {
+    background: linear-gradient(135deg, rgba(34,211,238,0.16), rgba(167,139,250,0.16));
+    border: 1px solid rgba(34,211,238,0.35);
+  }
+  .stat .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat .value { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+  .stat.highlight .value { color: var(--accent); }
+  .money { font-feature-settings: "tnum"; }
+  .err-msg { color: #f87171; font-size: 0.85rem; margin-top: 10px; min-height: 1em; }
+
+  .footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+
+  @media (max-width: 380px) {
+    .tips { grid-template-columns: repeat(3, 1fr); }
+    .tip-btn:nth-child(4), .tip-btn:nth-child(5) { grid-column: span 1; }
+    .result-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Tip Split</h1>
+    <p class="sub">Split the bill with tip — per person, instantly.</p>
+
+    <div class="card">
+      <h2>Bill amount</h2>
+      <div class="bill-row">
+        <span class="currency">$</span>
+        <input id="billInput" class="bill-input money" type="number" inputmode="decimal" min="0" step="0.01" value="0" placeholder="0.00">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Tip</h2>
+      <div class="tips" id="tipButtons">
+        <button class="tip-btn" data-tip="10">10%</button>
+        <button class="tip-btn" data-tip="15">15%</button>
+        <button class="tip-btn active" data-tip="18">18%</button>
+        <button class="tip-btn" data-tip="20">20%</button>
+        <button class="tip-btn" data-tip="25">25%</button>
+      </div>
+      <div class="custom-row">
+        <label for="customTip">Custom</label>
+        <input id="customTip" class="custom-input money" type="number" inputmode="decimal" min="0" step="0.5" value="" placeholder="0">
+        <span style="color:var(--muted)">%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Number of people</h2>
+      <div class="people-row">
+        <div class="stepper">
+          <button id="peopleMinus" class="step-btn" aria-label="Decrease people">−</button>
+          <span id="peopleVal" class="people-val">1</span>
+          <button id="peoplePlus" class="step-btn" aria-label="Increase people">+</button>
+        </div>
+        <span id="peopleLabel" style="color:var(--muted);font-size:0.9rem">paying</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Summary</h2>
+      <div class="result-grid">
+        <div class="stat"><span class="label">Total with tip</span><span id="total" class="value money">$0.00</span></div>
+        <div class="stat highlight"><span class="label">Per person</span><span id="perPerson" class="value money">$0.00</span></div>
+        <div class="stat"><span class="label">Tip amount</span><span id="tipAmount" class="value money">$0.00</span></div>
+        <div class="stat"><span class="label">Tip per person</span><span id="tipPerPerson" class="value money">$0.00</span></div>
+      </div>
+      <div id="errMsg" class="err-msg"></div>
+    </div>
+
+    <div class="footer">Built with plain HTML/CSS/JS — no dependencies. Tip split calculator.</div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    bill: 0,
+    tipPct: 18,
+    lastPreset: 18,
+    people: 1,
+    customTip: NaN,
+  };
+
+  const billInput = $('billInput');
+  const customTip = $('customTip');
+  const tipButtons = $('tipButtons');
+  const peopleVal = $('peopleVal');
+  const totalEl = $('total');
+  const perPersonEl = $('perPerson');
+  const tipAmountEl = $('tipAmount');
+  const tipPerPersonEl = $('tipPerPerson');
+  const errMsg = $('errMsg');
+  const peopleMinus = $('peopleMinus');
+  const peoplePlus = $('peoplePlus');
+
+  const fmt = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function parseBill() {
+    const v = parseFloat(billInput.value);
+    state.bill = isNaN(v) ? 0 : v;
+  }
+  function parseCustomTip() {
+    const v = parseFloat(customTip.value);
+    state.customTip = (customTip.value.trim() === '' || isNaN(v)) ? NaN : v;
+    if (!isNaN(v)) state.tipPct = v;
+  }
+
+  function setActiveTip(pct) {
+    state.tipPct = pct;
+    state.lastPreset = pct;
+    state.customTip = NaN;
+    customTip.value = '';
+    tipButtons.querySelectorAll('.tip-btn').forEach(b => {
+      b.classList.toggle('active', parseFloat(b.dataset.tip) === pct);
+    });
+    render();
+  }
+
+  function compute() {
+    parseBill();
+    const tipPct = !isNaN(state.customTip) && customTip.value.trim() !== '' ? state.customTip : state.tipPct;
+    const bill = Math.max(0, state.bill);
+    const tipAmt = bill * (tipPct / 100);
+    const total = bill + tipAmt;
+    const people = Math.max(1, state.people);
+    return { bill, tipPct, tipAmt, total, people, perPerson: total / people, tipPerPerson: tipAmt / people };
+  }
+
+  function render() {
+    const bill = parseFloat(billInput.value);
+    const badBill = isNaN(bill) || bill < 0;
+    const custom = customTip.value.trim();
+    const badTip = custom !== '' && (isNaN(parseFloat(custom)) || parseFloat(custom) < 0);
+
+    billInput.classList.toggle('error', badBill);
+    customTip.classList.toggle('error', badTip);
+
+    if (badBill || badTip) {
+      totalEl.textContent = '—';
+      perPersonEl.textContent = '—';
+      tipAmountEl.textContent = '—';
+      tipPerPersonEl.textContent = '—';
+      errMsg.textContent = badBill ? 'Bill must be a non-negative number.' : 'Tip must be a non-negative number.';
+      return;
+    }
+
+    const r = compute();
+    totalEl.textContent = fmt(r.total);
+    perPersonEl.textContent = fmt(r.perPerson);
+    tipAmountEl.textContent = fmt(r.tipAmt);
+    tipPerPersonEl.textContent = fmt(r.tipPerPerson);
+    errMsg.textContent = r.tipPct > 0 ? '' : 'Enter a tip percentage to see the split.';
+
+    peopleMinus.disabled = r.people <= 1;
+    peopleVal.textContent = r.people;
+  }
+
+  // Events
+  billInput.addEventListener('input', render);
+  customTip.addEventListener('input', () => {
+    const v = customTip.value.trim();
+    if (v === '') {
+      // cleared -> restore the last preset selection
+      setActiveTip(state.lastPreset);
+      return;
+    }
+    const n = parseFloat(v);
+    state.customTip = isNaN(n) ? NaN : n;
+    state.tipPct = NaN; // custom overrides presets
+    tipButtons.querySelectorAll('.tip-btn').forEach(b => b.classList.toggle('active', false));
+    render();
+  });
+
+  tipButtons.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tip-btn');
+    if (!btn) return;
+    setActiveTip(parseFloat(btn.dataset.tip));
+  });
+
+  peopleMinus.addEventListener('click', () => { if (state.people > 1) { state.people--; render(); } });
+  peoplePlus.addEventListener('click', () => { state.people++; render(); });
+
+  // Public test hook
+  window.__tipApp = {
+    getState: () => {
+      const r = compute();
+      return { bill: r.bill, tipPct: r.tipPct, tipAmt: r.tipAmt, people: r.people, total: r.total, perPerson: r.perPerson, tipPerPerson: r.tipPerPerson };
+    },
+    setBill: (v) => { billInput.value = v; render(); },
+    setTipPct: (pct) => setActiveTip(pct),
+    setPeople: (n) => { state.people = Math.max(1, n); render(); },
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
